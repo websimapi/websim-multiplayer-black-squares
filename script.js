@@ -42,26 +42,46 @@ function renderSquares(records) {
     const child = squaresGroup.children[0];
     squaresGroup.remove(child);
   }
-  // Position squares horizontally below the cubes
-  const spacing = 1.5;
-  const offset = -(records.length - 1) * spacing * 0.5;
-  records.forEach((record, index) => {
-    // Create a square using a PlaneGeometry (1x1)
-    const squareGeometry = new THREE.PlaneGeometry(1, 1);
-    const squareMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
-    const square = new THREE.Mesh(squareGeometry, squareMaterial);
-    square.position.set(offset + index * spacing, -3, 0);
-    squaresGroup.add(square);
-  });
+  
+  if (records.length > 0) {
+    // Calculate available width on screen at z=0 (object plane) using camera properties
+    const fovRadians = camera.fov * Math.PI / 180;
+    const distance = Math.abs(camera.position.z - 0); // objects at z=0
+    const halfHeight = Math.tan(fovRadians / 2) * distance;
+    const availableWidth = halfHeight * camera.aspect * 2; // full width visible at z=0
+
+    // Determine spacing so that all squares fit on screen with margin (using records.length + 1 to provide padding on boundaries)
+    const spacing = availableWidth / (records.length + 1);
+
+    // Create squares and align them in a horizontal line
+    records.forEach((record, index) => {
+      const squareGeometry = new THREE.PlaneGeometry(1, 1);
+      const squareMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
+      const square = new THREE.Mesh(squareGeometry, squareMaterial);
+      // Position squares with calculated spacing centered within available width
+      square.position.x = -availableWidth / 2 + spacing * (index + 1);
+      square.position.y = -3; // below cubes
+      squaresGroup.add(square);
+    });
+  }
 }
 
 // Animation loop for Three.js scene
 function animate() {
   requestAnimationFrame(animate);
+  
+  // Rotate cubes with varying speeds
   cubes.forEach((cube, index) => {
     cube.rotation.x += 0.01 * (index + 1);
     cube.rotation.y += 0.01 * (index + 1);
   });
+  
+  // Apply similar rotation to all squares to maintain consistent 'physics and movement'
+  squaresGroup.children.forEach((square) => {
+    square.rotation.x += 0.01;
+    square.rotation.y += 0.01;
+  });
+  
   renderer.render(scene, camera);
 }
 
