@@ -1,0 +1,40 @@
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+/* The Three.js canvas takes the full viewport */
+#scene {
+  display: block;
+}
+
+/* Overlay UI styles */
+#action-ui {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-family: sans-serif;
+  z-index: 100;
+}
+
+#action-ui button {
+  margin: 5px;
+  padding: 8px 16px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#action-ui button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+#cooldownDisplay {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #333;
+}
