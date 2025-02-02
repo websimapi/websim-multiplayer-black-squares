@@ -31,16 +31,16 @@ for (let i = 0; i < 5; i++) {
 
 camera.position.z = 10;
 
-// Create a group to hold the multiplayer persistent squares
-const squaresGroup = new THREE.Group();
-scene.add(squaresGroup);
+// Create a group to hold the multiplayer persistent cubes
+const persistentCubesGroup = new THREE.Group();
+scene.add(persistentCubesGroup);
 
-// Function to update squares in the scene based on persistent records
-function renderSquares(records) {
-  // Clear previous squares
-  while (squaresGroup.children.length) {
-    const child = squaresGroup.children[0];
-    squaresGroup.remove(child);
+// Function to update cubes in the scene based on persistent records
+function renderCubes(records) {
+  // Clear previous cubes
+  while (persistentCubesGroup.children.length) {
+    const child = persistentCubesGroup.children[0];
+    persistentCubesGroup.remove(child);
   }
   
   if (records.length > 0) {
@@ -50,18 +50,18 @@ function renderSquares(records) {
     const halfHeight = Math.tan(fovRadians / 2) * distance;
     const availableWidth = halfHeight * camera.aspect * 2; // full width visible at z=0
 
-    // Determine spacing so that all squares fit on screen with margin (using records.length + 1 to provide padding on boundaries)
+    // Determine spacing so that all cubes fit on screen with margin (using records.length + 1 to provide padding on boundaries)
     const spacing = availableWidth / (records.length + 1);
 
-    // Create squares and align them in a horizontal line
+    // Create cubes and align them in a horizontal line
     records.forEach((record, index) => {
-      const squareGeometry = new THREE.PlaneGeometry(1, 1);
-      const squareMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
-      const square = new THREE.Mesh(squareGeometry, squareMaterial);
-      // Position squares with calculated spacing centered within available width
-      square.position.x = -availableWidth / 2 + spacing * (index + 1);
-      square.position.y = -3; // below cubes
-      squaresGroup.add(square);
+      const cubeGeometry = new THREE.BoxGeometry(1, 1, 1);
+      const cubeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+      const cube = new THREE.Mesh(cubeGeometry, cubeMaterial);
+      // Position cubes with calculated spacing centered within available width
+      cube.position.x = -availableWidth / 2 + spacing * (index + 1);
+      cube.position.y = -3; // below the original cubes
+      persistentCubesGroup.add(cube);
     });
   }
 }
@@ -76,10 +76,10 @@ function animate() {
     cube.rotation.y += 0.01 * (index + 1);
   });
   
-  // Apply similar rotation to all squares to maintain consistent 'physics and movement'
-  squaresGroup.children.forEach((square) => {
-    square.rotation.x += 0.01;
-    square.rotation.y += 0.01;
+  // Apply similar rotation to all persistent cubes to maintain consistent 'physics and movement'
+  persistentCubesGroup.children.forEach((cube) => {
+    cube.rotation.x += 0.01;
+    cube.rotation.y += 0.01;
   });
   
   renderer.render(scene, camera);
@@ -126,63 +126,62 @@ function checkCooldown() {
 setInterval(checkCooldown, 1000);
 checkCooldown();
 
-// Function to update the squares group from the persistent collection
-function updateSquares(records) {
-  // records is an array of square records
-  renderSquares(records);
+// Function to update the persistent cubes group from the persistent collection
+function updateCubes(records) {
+  // records is an array of cube records
+  renderCubes(records);
 }
 
-// Subscribe to changes in the "square" collection (persistent records)
-room.collection('square').subscribe(updateSquares);
+// Subscribe to changes in the "cube" collection (persistent records)
+room.collection('cube').subscribe(updateCubes);
 
 // When the room is connected and records are loaded, update the scene
 // (In case records were loaded before subscription)
-const initialSquares = room.collection('square').getList();
-if (initialSquares) {
-  renderSquares(initialSquares);
+const initialCubes = room.collection('cube').getList();
+if (initialCubes) {
+  renderCubes(initialCubes);
 }
 
-// Handler for "Add Square" action
+// Handler for "Add Cube" action
 addBtn.addEventListener('click', async () => {
   // Check cooldown first (should be already disabled if within period)
   const lastAction = parseInt(localStorage.getItem(COOLDOWN_KEY), 10) || 0;
   if (Date.now() - lastAction < COOLDOWN_PERIOD) return;
   
   try {
-    // Create a record of type "square" which represents a black square in the scene.
-    await room.collection('square').create({
-      // Optionally you could include additional data if needed
-      note: 'Added a black square',
+    // Create a record of type "cube" which represents a black cube in the scene.
+    await room.collection('cube').create({
+      note: 'Added a black cube',
     });
     // Set cooldown timestamp
     localStorage.setItem(COOLDOWN_KEY, Date.now().toString());
   } catch (e) {
-    console.error('Error adding square:', e);
+    console.error('Error adding cube:', e);
   }
 });
 
-// Handler for "Take Square" action
+// Handler for "Take Cube" action
 takeBtn.addEventListener('click', async () => {
   // Check cooldown first
   const lastAction = parseInt(localStorage.getItem(COOLDOWN_KEY), 10) || 0;
   if (Date.now() - lastAction < COOLDOWN_PERIOD) return;
   
-  // Identify a square record created by the current user
+  // Identify a cube record created by the current user
   const clientUsername = room.party.client.username;
-  const userSquares = room.collection('square').filter({ username: clientUsername }).getList();
+  const userCubes = room.collection('cube').filter({ username: clientUsername }).getList();
   
-  if (userSquares.length === 0) {
-    alert("You don't have any square to take!");
+  if (userCubes.length === 0) {
+    alert("You don't have any cube to take!");
     return;
   }
   
   try {
-    // Delete the most recent square (records are in descending order)
-    const squareToDelete = userSquares[0];
-    await room.collection('square').delete(squareToDelete.id);
+    // Delete the most recent cube (records are in descending order)
+    const cubeToDelete = userCubes[0];
+    await room.collection('cube').delete(cubeToDelete.id);
     // Set cooldown timestamp
     localStorage.setItem(COOLDOWN_KEY, Date.now().toString());
   } catch (e) {
-    console.error('Error taking square:', e);
+    console.error('Error taking cube:', e);
   }
 });
